@@ -1,0 +1,8 @@
+{
+  "apps": ["game.exe"],
+  "warningMinutes": 10,
+  "graceSeconds": 30,
+  "windows": [
+    {"days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], "start": "09:00", "end": "10:00"}
+  ]
+}
