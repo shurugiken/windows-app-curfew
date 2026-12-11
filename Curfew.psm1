@@ -7,8 +7,8 @@ function Read-CurfewConfig {
     foreach ($name in $config.apps) {
         if ($name -notmatch '^[A-Za-z0-9][A-Za-z0-9 _.-]*\.exe$') { throw 'Apps must be executable basenames.' }
     }
-    if ($config.warningMinutes -isnot [int] -or $config.warningMinutes -lt 1 -or $config.warningMinutes -gt 120) { throw 'warningMinutes must be from 1 through 120.' }
-    if ($config.graceSeconds -isnot [int] -or $config.graceSeconds -lt 1 -or $config.graceSeconds -gt 300) { throw 'graceSeconds must be from 1 through 300.' }
+    if (($config.warningMinutes -isnot [int] -and $config.warningMinutes -isnot [long]) -or $config.warningMinutes -lt 1 -or $config.warningMinutes -gt 120) { throw 'warningMinutes must be from 1 through 120.' }
+    if (($config.graceSeconds -isnot [int] -and $config.graceSeconds -isnot [long]) -or $config.graceSeconds -lt 1 -or $config.graceSeconds -gt 300) { throw 'graceSeconds must be from 1 through 300.' }
     $validDays = [Enum]::GetNames([DayOfWeek])
     foreach ($window in $config.windows) {
         if (-not $window.days -or @($window.days | Where-Object { $_ -notin $validDays }).Count) { throw 'Use full weekday names.' }

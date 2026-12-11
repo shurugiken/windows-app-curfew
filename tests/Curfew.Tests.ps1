@@ -71,6 +71,44 @@ Describe 'Public curfew commands' {
         Invoke-AppCurfew -ConfigPath $f.Config -StateDirectory $f.Folder -Once -Adapter $adapter | Out-Null
         $events | Should -Not -Contain 'close'
     }
+    It 'accepts <Field> = <Value> as <Type>' -ForEach @(
+        @{ Field='warningMinutes'; Value=[int]1; Type='Int32' }
+        @{ Field='warningMinutes'; Value=[int]120; Type='Int32' }
+        @{ Field='warningMinutes'; Value=[long]1; Type='Int64' }
+        @{ Field='warningMinutes'; Value=[long]120; Type='Int64' }
+        @{ Field='graceSeconds'; Value=[int]1; Type='Int32' }
+        @{ Field='graceSeconds'; Value=[int]300; Type='Int32' }
+        @{ Field='graceSeconds'; Value=[long]1; Type='Int64' }
+        @{ Field='graceSeconds'; Value=[long]300; Type='Int64' }
+    ) {
+        # Keep real JSON parsing and substitute only the numeric type at its interface.
+        Mock ConvertFrom-Json -ModuleName Curfew {
+            param($InputObject)
+            $parsed = Microsoft.PowerShell.Utility\ConvertFrom-Json -InputObject $InputObject
+            $parsed.$Field = $Value
+            $parsed
+        }
+        $result = Invoke-AppCurfew -ConfigPath $f.Config -StateDirectory $f.Folder -Once -Adapter $adapter
+        $result.Status | Should -Be 'active'
+        $expectedGrace = if ($Field -eq 'graceSeconds') { $Value } else { 5 }
+        ($events -join ',') | Should -Be ('notice,sleep:' + $expectedGrace + ',close')
+        Should -Invoke ConvertFrom-Json -ModuleName Curfew -Times 1 -Exactly
+    }
+    It 'rejects <Field> JSON value <JsonValue> before process access' -ForEach @(
+        foreach ($field in @('warningMinutes', 'graceSeconds')) {
+            $maximum = if ($field -eq 'warningMinutes') { 120 } else { 300 }
+            foreach ($jsonValue in @('1.5', '10.0', '"10"', 'true', 'false', 'null', '[]', '{}', '0', '-1', [string]($maximum + 1), '9223372036854775807')) {
+                @{ Field=$field; JsonValue=$jsonValue; Maximum=$maximum }
+            }
+        }
+    ) {
+        $text = [IO.File]::ReadAllText($f.Config)
+        $text = [regex]::Replace($text, ('"' + $Field + '":\d+'), ('"' + $Field + '":' + $JsonValue))
+        [IO.File]::WriteAllText($f.Config, $text)
+        { Invoke-AppCurfew -ConfigPath $f.Config -StateDirectory $f.Folder -Once -Adapter $adapter } |
+            Should -Throw -ExpectedMessage ($Field + ' must be from 1 through ' + $Maximum + '.')
+        $events.Count | Should -Be 0
+    }
     It 'bad configuration fails before process access' {
         [IO.File]::WriteAllText($f.Config, '{"apps":["../bad.exe"]}')
         { Invoke-AppCurfew -ConfigPath $f.Config -StateDirectory $f.Folder -Once -Adapter $adapter } | Should -Throw

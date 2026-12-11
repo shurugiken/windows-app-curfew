@@ -43,7 +43,7 @@ Import-Module Pester -RequiredVersion 5.7.1
 Invoke-Pester -Path tests -Output Detailed
 ```
 
-CI runs all Pester cases on Windows. Ubuntu runs the six portable policy cases under PowerShell; the status and scheduler cases require Windows and run in the Windows job.
+CI runs all Pester cases on Windows. Ubuntu runs the portable policy cases under PowerShell; the status and scheduler cases require Windows and run in the Windows job.
 
 ## Limits
 
