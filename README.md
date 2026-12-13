@@ -1,5 +1,7 @@
 # Windows app curfew
 
+## What it does
+
 Close configured Windows apps during focus hours, with a warning before the first close. A per-user scheduled task starts the watcher at warning time or logon, and a skip-today command leaves the apps alone for the rest of the local date.
 
 This is a small endpoint policy example for a user's focus time. It shows how configuration and task scheduling can stay separate from the enforcement loop.
@@ -45,6 +47,15 @@ Invoke-Pester -Path tests -Output Detailed
 
 CI runs all Pester cases on Windows. Ubuntu runs the portable policy cases under PowerShell; the status and scheduler cases require Windows and run in the Windows job.
 
-## Limits
+## Current limitations
 
-This is a user-controlled policy, not tamper protection. The owner can skip it or remove the task. Closing an app can lose unsaved work. Warnings use Windows `msg.exe`, which may be unavailable in some sessions. Warnings cannot start on the previous date, and overnight windows are rejected. Polling can delay a close by about 20 seconds. Multiple manual watcher processes are not serialized; use the scheduled task. Process identity checks and scheduler registration are mocked in tests, so they still need a supervised installation review on the intended Windows machine.
+- The watcher force-closes apps, so unsaved work can be lost.
+- It is a personal policy. The owner can skip a day or remove the task.
+- Warnings use Windows `msg.exe`. If that fails in the current session, the watcher leaves the apps open.
+- Overnight schedules are rejected, and so is a warning that would have to start the day before.
+- It checks every 20 seconds, so a close can run about that late. Start it from the scheduled task, because two manual watchers can overlap.
+- The tests use stand-ins for closing apps and registering the task. Watch the first run on the PC you install it on.
+
+## What's next
+
+- Ask the app to close first with `CloseMainWindow()` and give it time to prompt for a save, then force it.
